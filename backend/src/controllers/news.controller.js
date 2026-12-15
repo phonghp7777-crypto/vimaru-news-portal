@@ -59,19 +59,32 @@ export async function getNewsById(req, res, next) {
   }
 }
 
+
 export async function createNews(req, res, next) {
   try {
-    const { title, summary, content, thumbnail, author, category } = req.body;
-    if (!title || !content) {
-      return res.status(400).json({ message: "Thiếu tiêu đề hoặc nội dung" });
+    console.log("===== CREATE NEWS DEBUG =====");
+    console.log("Content-Type:", req.headers["content-type"]);
+    console.log("Request body:", JSON.stringify(req.body));
+
+    const { title, summary, content, thumbnail, author, category } = req.body || {};
+
+    console.log("Title:", JSON.stringify(title));
+    console.log("Content:", JSON.stringify(content));
+
+    if (!String(title || "").trim() || !String(content || "").trim()) {
+      console.log("VALIDATION FAILED");
+      return res.status(400).json({
+        message: "Thiếu tiêu đề hoặc nội dung"
+      });
     }
 
     const news = await loadNews();
+
     const newItem = {
       id: news.length ? Math.max(...news.map((n) => n.id)) + 1 : 1,
-      title,
+      title: String(title).trim(),
       summary: summary || "",
-      content,
+      content: String(content).trim(),
       thumbnail: thumbnail || "",
       author: author || "Phòng Truyền thông",
       category: category || "Tin tức",
@@ -80,11 +93,16 @@ export async function createNews(req, res, next) {
 
     news.push(newItem);
     await saveNews(news);
+
+    console.log("CREATE NEWS SUCCESS:", newItem.title);
+
     res.status(201).json(newItem);
   } catch (err) {
+    console.error("CREATE NEWS ERROR:", err);
     next(err);
   }
 }
+
 
 export async function updateNews(req, res, next) {
   try {
